@@ -99,7 +99,13 @@ def dashboard():
     trips = Trip.query.order_by(Trip.start_date.desc()).all()
     total_budget = sum(t.budget for t in trips)
     spent = db.session.query(func.coalesce(func.sum(Expense.amount), 0)).scalar()
-    cats = db.session.query(Expense.category, func.sum(Expense.amount)).group_by(Expense.category).all()
+    cats = [
+    [category, float(total or 0)]
+    for category, total in db.session.query(
+        Expense.category,
+        func.sum(Expense.amount)
+    ).group_by(Expense.category).all()
+]
     trip_chart = [{"name": t.name, "budget": t.budget,
                    "spent": sum(e.amount for e in t.expenses)} for t in trips]
     return render_template("dashboard.html", trips=trips, total_budget=total_budget,
